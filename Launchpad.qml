@@ -15,6 +15,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
+import qs.Commons
 
 Item {
   id: root
@@ -28,16 +29,15 @@ Item {
   readonly property string home: Quickshell.env("HOME")
   readonly property string pluginId: manifest && manifest.id ? manifest.id : "io.github.jeocrypto.launchpad"
 
-  // ---- Geometry (logical px, whole numbers so edges land on pixels) ----
-  // 56 px icons load at 112 device pixels on a 2x screen, below the 128 px
-  // most themes ship, so they're scaled down (sharp) rather than up (soft).
-  readonly property int iconSize: 56
+  // ---- Geometry: follows Omarchy's Style (font base size and spacing scale),
+  // the same way the stock app grid sizes its icons from Style.fontScale. ----
+  readonly property int iconSize: Math.round(56 * Style.fontScale)
   readonly property int columns: 7
-  readonly property int cellWidth: 100
-  readonly property int cellHeight: 100
-  readonly property int padding: 28
+  readonly property int cellWidth: Math.round(iconSize * 1.8)
+  readonly property int cellHeight: Math.round(iconSize * 1.8)
+  readonly property int padding: Style.space(28)
   readonly property int cardWidth: columns * cellWidth + padding * 2
-  readonly property int cardHeight: 600
+  readonly property int cardHeight: cellHeight * 6
 
   // ---- Theme: every colour in the active Omarchy theme's colors.toml ----
   property var palette: ({
@@ -498,7 +498,7 @@ Item {
       anchors.centerIn: parent
       width: root.cardWidth
       height: root.cardHeight
-      radius: 28
+      radius: Style.space(28)
       // Hyprland blurs the "launchpad" layer behind the card (ignore_alpha
       // skips the transparent area around it).
       color: root.alpha(root.bg, 0.78)
@@ -529,9 +529,9 @@ Item {
       Item {
         id: header
         x: root.padding
-        y: 20
+        y: Style.space(20)
         width: parent.width - root.padding * 2
-        height: 36
+        height: Style.space(36)
 
         Text {
           id: glass
@@ -539,21 +539,21 @@ Item {
           text: String.fromCodePoint(0xF0349)
           color: root.alpha(root.fg, 0.6)
           font.family: "monospace"
-          font.pixelSize: 20
+          font.pixelSize: Style.font.heading
         }
 
         TextInput {
           id: search
           anchors.verticalCenter: parent.verticalCenter
           anchors.left: glass.right
-          anchors.leftMargin: 12
+          anchors.leftMargin: Style.space(12)
           anchors.right: closeButton.left
-          anchors.rightMargin: 12
+          anchors.rightMargin: Style.space(12)
           focus: true
           color: root.fg
           selectionColor: root.alpha(root.accent, 0.45)
-          font.family: "sans-serif"
-          font.pixelSize: 22
+          font.family: Style.font.family
+          font.pixelSize: Style.font.heading
           clip: true
           maximumLength: 256
           text: root.query
@@ -603,14 +603,14 @@ Item {
           id: closeButton
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter
-          width: 28; height: 28; radius: 14
+          width: Style.space(28); height: Style.space(28); radius: Style.space(14)
           color: root.alpha(root.fg, closeHover.hovered ? 0.14 : 0.07)
           Text {
             anchors.centerIn: parent
             text: String.fromCodePoint(0xF0156)
             color: root.alpha(root.fg, 0.7)
             font.family: "monospace"
-            font.pixelSize: 14
+            font.pixelSize: Style.font.title
           }
           HoverHandler { id: closeHover; cursorShape: Qt.PointingHandCursor }
           MouseArea { anchors.fill: parent; onClicked: root.dismiss() }
@@ -621,9 +621,9 @@ Item {
       Flickable {
         id: chipStrip
         x: root.padding
-        y: header.y + header.height + 14
+        y: header.y + header.height + Style.space(14)
         width: parent.width - root.padding * 2
-        height: 30
+        height: Style.space(30)
         contentWidth: chipRow.width
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -631,16 +631,16 @@ Item {
 
         Row {
           id: chipRow
-          spacing: 8
+          spacing: Style.space(8)
           Repeater {
             model: root.chips
             Rectangle {
               id: chipItem
               required property string modelData
               readonly property bool active: !root.searching && root.chip === modelData
-              height: 30
-              width: chipLabel.implicitWidth + 28
-              radius: 15
+              height: Style.space(30)
+              width: chipLabel.implicitWidth + Style.space(28)
+              radius: Style.space(15)
               color: active ? root.alpha(root.accent, 0.9) : root.alpha(root.fg, chipHover.hovered ? 0.13 : 0.08)
               Behavior on color { ColorAnimation { duration: 120 } }
               onActiveChanged: if (active) chipStrip.contentX = Math.max(0, Math.min(x - 40, chipStrip.contentWidth - chipStrip.width))
@@ -650,8 +650,8 @@ Item {
                 anchors.centerIn: parent
                 text: chipItem.modelData
                 color: chipItem.active ? root.bg : root.alpha(root.fg, 0.85)
-                font.family: "sans-serif"
-                font.pixelSize: 13
+                font.family: Style.font.family
+                font.pixelSize: Style.font.subtitle
                 font.weight: chipItem.active ? Font.DemiBold : Font.Normal
               }
               HoverHandler { id: chipHover; cursorShape: Qt.PointingHandCursor }
@@ -666,9 +666,9 @@ Item {
         id: grid
         visible: !root.overviewMode && !root.backupMode && !editor.visible
         x: root.padding
-        y: chipStrip.y + chipStrip.height + 14
+        y: chipStrip.y + chipStrip.height + Style.space(14)
         width: root.columns * root.cellWidth
-        height: parent.height - y - 64
+        height: parent.height - y - Style.space(64)
         cellWidth: root.cellWidth
         cellHeight: root.cellHeight
         clip: true
@@ -679,9 +679,9 @@ Item {
         Rectangle {
           parent: grid.contentItem
           visible: root.showSuggested
-          x: 8
+          x: Style.space(8)
           y: root.cellHeight - 1
-          width: grid.width - 16
+          width: grid.width - Style.space(16)
           height: 0.5
           color: root.alpha(root.fg, 0.16)
         }
@@ -701,40 +701,40 @@ Item {
       // Thin scroll indicator
       Rectangle {
         visible: grid.visible && grid.contentHeight > grid.height
-        x: parent.width - 10
+        x: parent.width - Style.space(10)
         y: grid.y + grid.visibleArea.yPosition * grid.height
-        width: 3
+        width: Style.space(3)
         height: Math.max(24, grid.visibleArea.heightRatio * grid.height)
-        radius: 1.5
+        radius: Style.space(1.5)
         color: root.alpha(root.fg, 0.3)
       }
 
       Text {
         anchors.horizontalCenter: parent.horizontalCenter
-        y: grid.y + 40
+        y: grid.y + Style.space(40)
         visible: grid.visible && ((root.searching && root.results.length === 0) || (!root.searching && root.chip === "Workspaces" && root.workspaceItems.length === 0))
         text: root.chip === "Workspaces" && !root.searching
           ? (root.workspaceError || "Create a preset to bring your project together.") : "No results"
         color: root.alpha(root.fg, 0.5)
-        font.family: "sans-serif"
-        font.pixelSize: 15
+        font.family: Style.font.family
+        font.pixelSize: Style.font.title
       }
 
       Row {
         visible: !editor.visible && root.chip === "Workspaces" && !root.searching
-        x: root.padding; anchors.bottom: parent.bottom; anchors.bottomMargin: 16; spacing: 10
+        x: root.padding; anchors.bottom: parent.bottom; anchors.bottomMargin: Style.space(16); spacing: Style.space(10)
         ActionButton { text: "New preset"; primary: true; accent: root.accent; onClicked: root.editPreset("") }
         ActionButton {
           text: "Edit selected"; foreground: root.fg
           enabled: root.currentIndex >= 0 && root.workspaceItems.length > 0
           onClicked: root.editSelectedPreset()
         }
-        Text { text: root.notice || "Ctrl+N new · Ctrl+E edit"; textFormat: Text.PlainText; width: 410; elide: Text.ElideRight; color: root.fg; opacity: 0.6; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
+        Text { text: root.notice || "Ctrl+N new · Ctrl+E edit"; textFormat: Text.PlainText; width: Style.space(410); elide: Text.ElideRight; color: root.fg; opacity: 0.6; font.pixelSize: Style.font.bodySmall; anchors.verticalCenter: parent.verticalCenter }
       }
       WorkspaceOverview {
         id: overview
         visible: root.overviewMode && !editor.visible
-        x: root.padding; y: grid.y; width: parent.width - root.padding * 2; height: parent.height - y - 20
+        x: root.padding; y: grid.y; width: parent.width - root.padding * 2; height: parent.height - y - Style.space(20)
         foreground: root.fg; accent: root.accent
         workspaces: root.liveWorkspaces; error: root.overviewError
         onSelected: function(id) { root.focusWorkspace(id) }
@@ -742,7 +742,7 @@ Item {
       }
       BackupPanel {
         visible: root.backupMode && !editor.visible
-        x: root.padding; y: grid.y; width: parent.width - root.padding * 2; height: parent.height - y - 20
+        x: root.padding; y: grid.y; width: parent.width - root.padding * 2; height: parent.height - y - Style.space(20)
         foreground: root.fg; accent: root.accent; status: root.backupStatus
         message: root.notice; busy: desktopAction.running || backupProbe.running
         onRefreshRequested: root.refreshDesktop()
@@ -751,7 +751,7 @@ Item {
       }
       PresetEditor {
         id: editor
-        anchors { fill: parent; margins: 10 }
+        anchors { fill: parent; margins: Style.space(10) }
         z: 20
         backgroundColor: Qt.darker(root.bg, 0.95); foreground: root.fg; accent: root.accent
         onSaveRequested: function(data) { root.writePreset("save", data) }
@@ -779,10 +779,10 @@ Item {
 
     Rectangle {
       visible: !tile.isSpacer
-      x: 6; y: 2
-      width: parent.width - 12
-      height: parent.height - 6
-      radius: 14
+      x: Style.space(6); y: Style.space(2)
+      width: parent.width - Style.space(12)
+      height: parent.height - Style.space(6)
+      radius: Style.space(14)
       color: root.alpha(root.fg, tile.current ? 0.12 : 0)
       Behavior on color { ColorAnimation { duration: 100 } }
     }
@@ -790,7 +790,7 @@ Item {
     IconImage {
       visible: tile.item && tile.item.kind === "app"
       x: (parent.width - root.iconSize) / 2
-      y: 8
+      y: Style.space(8)
       implicitSize: root.iconSize
       source: visible ? root.iconSource(tile.item.icon) : ""
       asynchronous: true
@@ -799,31 +799,31 @@ Item {
     GlyphTile {
       visible: tile.item && (tile.item.kind === "setting" || tile.item.kind === "workspace" || tile.item.kind === "action")
       x: (parent.width - root.iconSize) / 2
-      y: 8
+      y: Style.space(8)
       size: root.iconSize
       setting: visible ? tile.item : null
     }
 
     Text {
       visible: !tile.isSpacer
-      x: 4
-      y: 8 + root.iconSize + 7
-      width: parent.width - 8
+      x: Style.space(4)
+      y: Style.space(8) + root.iconSize + Style.space(7)
+      width: parent.width - Style.space(8)
       text: tile.flashText !== "" ? tile.flashText : (tile.item ? tile.item.name : "")
       textFormat: Text.PlainText
       color: tile.flashText !== "" ? root.accent : root.fg
       horizontalAlignment: Text.AlignHCenter
       elide: Text.ElideRight
-      font.family: "sans-serif"
-      font.pixelSize: 12
+      font.family: Style.font.family
+      font.pixelSize: Style.font.body
     }
 
     // Small accent dot on apps that are in the dock.
     Rectangle {
       visible: tile.inDock && tile.item && tile.item.kind === "app"
-      x: (parent.width + root.iconSize) / 2 - 4
-      y: 6
-      width: 8; height: 8; radius: 4
+      x: (parent.width + root.iconSize) / 2 - Style.space(4)
+      y: Style.space(6)
+      width: Style.space(8); height: Style.space(8); radius: Style.space(4)
       color: root.accent
       border.width: 1
       border.color: root.alpha(root.bg, 0.6)
